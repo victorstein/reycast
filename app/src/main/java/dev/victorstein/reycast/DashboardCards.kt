@@ -220,7 +220,7 @@ class FocusCard(private val dashboard: DesktopDashboard) {
             addView(button("start", FocusSession::start))
             addView(button("reset", FocusSession::reset))
         })
-        dashboard.place(card, left = 0.56f, bottom = 0.09f, width = 0.15f)
+        dashboard.place(card, left = 0.425f, bottom = 0.09f, width = 0.15f)
     }
 
     fun show() {
@@ -281,7 +281,7 @@ class MediaCard(private val dashboard: DesktopDashboard) {
         card.addView(progress, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dashboard.dp(3)).apply {
             topMargin = dashboard.dp(12)
         })
-        dashboard.place(card, left = 0.28f, bottom = 0.09f, width = 0.26f)
+        dashboard.place(card, left = 0.015f, bottom = 0.09f, width = 0.24f)
         showLastTrack()
     }
 
@@ -352,17 +352,28 @@ class MediaCard(private val dashboard: DesktopDashboard) {
 class TodayCard(private val dashboard: DesktopDashboard) {
     private val card = dashboard.card("today")
     private val lines = LinearLayout(dashboard.context).apply { orientation = LinearLayout.VERTICAL }
+    // Built once and re-added: it decodes the sheet, and the card is rebuilt every minute.
+    private val emptyArt by lazy {
+        PixelAnimation(dashboard.context, R.drawable.empty_today, intArrayOf(140, 120, 120, 140, 140, 120, 120, 140), scale = 8)
+    }
 
     init {
-        card.addView(lines)
+        card.addView(lines, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         dashboard.place(card, right = 0.015f, top = 0.21f, bottom = 0.09f, width = 0.24f)
     }
 
     fun show(agenda: List<Agenda.Line>?) {
         lines.removeAllViews()
+        lines.gravity = if (agenda.isNullOrEmpty()) Gravity.CENTER else Gravity.TOP
         when {
             agenda == null -> lines.addView(dashboard.text("Calendar access needed", 15f, ReyCastColors.OVERLAY0))
-            agenda.isEmpty() -> lines.addView(dashboard.text("Nothing today", 15f, ReyCastColors.OVERLAY0))
+            agenda.isEmpty() -> {
+                lines.addView(emptyArt, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = dashboard.dp(12)
+                })
+                lines.addView(dashboard.text("Nothing today", 15f, ReyCastColors.OVERLAY0).apply { gravity = Gravity.CENTER },
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            }
             else -> agenda.forEach { lines.addView(line(it)) }
         }
     }

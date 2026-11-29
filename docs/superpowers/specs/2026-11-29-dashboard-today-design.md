@@ -53,3 +53,12 @@ asked for slightly bigger cards and for their events for today.
   through and dimmed. Only beyond 12 events do the earliest-ended ones make room.
 - **Skipped calendars:** calendars named in `calendar.skip` lines of the local `desktop.properties`
   are left out. The user skips a team calendar of vacation and reward entries.
+
+## Empty day (2026-11-29)
+
+- **"Nothing today"** sits under a looping pixel-art steaming mug: 48×32, 8 frames, about 1 s.
+  Catppuccin palette, with a darker mauve shade and a coffee brown added.
+- **Files:** the source is `art/empty_today.aseprite`. The app uses the exported horizontal strip
+  `res/drawable-nodpi/empty_today.png`.
+- **Playback:** `PixelAnimation` draws it at ×8 with no smoothing, and runs only while the view is
+  visible on screen.
