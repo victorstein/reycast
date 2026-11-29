@@ -220,7 +220,7 @@ class FocusCard(private val dashboard: DesktopDashboard) {
             addView(button("start", FocusSession::start))
             addView(button("reset", FocusSession::reset))
         })
-        dashboard.place(card, left = 0.56f, bottom = 0.09f, width = 0.15f)
+        dashboard.place(card, left = 0.425f, bottom = 0.09f, width = 0.15f)
     }
 
     fun show() {
@@ -281,7 +281,7 @@ class MediaCard(private val dashboard: DesktopDashboard) {
         card.addView(progress, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dashboard.dp(3)).apply {
             topMargin = dashboard.dp(12)
         })
-        dashboard.place(card, left = 0.28f, bottom = 0.09f, width = 0.26f)
+        dashboard.place(card, left = 0.015f, bottom = 0.09f, width = 0.24f)
         showLastTrack()
     }
 
