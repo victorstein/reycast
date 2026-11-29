@@ -5,4 +5,7 @@
     <color name="ctp_surface0">#313244</color>
     <color name="ctp_blue">#89B4FA</color>
     <color name="ctp_yellow">#F9E2AF</color>
+    <!-- The launcher panel is translucent, like Omarchy's windows. -->
+    <color name="ctp_base_translucent">#CC1E1E2E</color>
+    <color name="ctp_surface0_translucent">#CC313244</color>
 </resources>
