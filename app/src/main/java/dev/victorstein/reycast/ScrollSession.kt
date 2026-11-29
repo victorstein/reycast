@@ -32,7 +32,7 @@ class ScrollSession(
     private val windowManager = service.getSystemService(WindowManager::class.java)
     private val root = OverlayRoot(ContextThemeWrapper(service, android.R.style.Theme_DeviceDefault), null)
     private val keys = ScrollKeys()
-    private val border = SpinningBorder(dp(BORDER_DP).toFloat(), dp(CORNER_DP).toFloat(), fillColor = null)
+    private val border = SpinningBorder(BORDER_DP * service.resources.displayMetrics.density, dp(CORNER_DP).toFloat(), fillColor = null)
     private val frame = View(root.context).apply {
         background = border
         visibility = View.INVISIBLE
@@ -224,7 +224,7 @@ class ScrollSession(
         const val DRAG_MS = 180L
         const val HOLD_MS = 80L
         const val FLING_MS = 60L
-        const val BORDER_DP = 3
+        const val BORDER_DP = 1.5f
         const val CORNER_DP = 0
         const val HELP_MARGIN_DP = 16
     }

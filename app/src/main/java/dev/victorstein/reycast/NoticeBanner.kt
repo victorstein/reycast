@@ -46,7 +46,7 @@ class NoticeBanner(private val service: AccessibilityService) {
 
     private fun display(text: String, onTap: () -> Unit) {
         dismiss()
-        val border = SpinningBorder(dp(BORDER_DP).toFloat(), dp(CORNER_DP).toFloat(), fillColor = ReyCastColors.PANEL_FILL)
+        val border = SpinningBorder(BORDER_DP * service.resources.displayMetrics.density, dp(CORNER_DP).toFloat(), fillColor = ReyCastColors.PANEL_FILL)
         val banner = TextView(service).apply {
             this.text = text
             setTextColor(ReyCastColors.TEXT)
@@ -174,7 +174,7 @@ class NoticeBanner(private val service: AccessibilityService) {
         const val LEAVE_MS = 250L
         const val TOP_DP = 32
         const val OFFSCREEN_DP = 100
-        const val BORDER_DP = 3
+        const val BORDER_DP = 1.5f
         const val CORNER_DP = 0
         const val TERMUX = "com.termux"
         const val TAG = "ReyCastNotice"
