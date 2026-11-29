@@ -97,6 +97,7 @@ class DesktopActivity : Activity() {
         }
         val barHeight = (DesktopBar.HEIGHT_DP * resources.displayMetrics.density).toInt()
         setContentView(FrameLayout(this).apply {
+            addView(RainView(this@DesktopActivity), FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             addView(dashboard, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             addView(bar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, barHeight, Gravity.TOP))
             setOnApplyWindowInsetsListener { view, insets ->

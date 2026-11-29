@@ -17,6 +17,8 @@ internal object ReyCastColors {
     const val GREEN = 0xFFA6E3A1.toInt()
     const val RED = 0xFFF38BA8.toInt()
     const val PEACH = 0xFFFAB387.toInt()
+    const val SAPPHIRE = 0xFF74C7EC.toInt()
+    const val SKY = 0xFF89DCEB.toInt()
     const val CARD_FILL = 0xDB1E1E2E.toInt()
     const val FILL = BASE
 
