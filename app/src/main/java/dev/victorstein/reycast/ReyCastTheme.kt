@@ -20,6 +20,8 @@ internal object ReyCastColors {
     const val SAPPHIRE = 0xFF74C7EC.toInt()
     const val SKY = 0xFF89DCEB.toInt()
     const val CARD_FILL = 0xDB1E1E2E.toInt()
+    /** The launcher's and notices' translucent fill; mirrors ctp_base_translucent in colors.xml. */
+    const val PANEL_FILL = 0xCC1E1E2E.toInt()
     const val FILL = BASE
 
     // Ends where it starts, so the sweep has no seam as it turns.

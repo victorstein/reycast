@@ -18,7 +18,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.view.animation.AccelerateInterpolator
-import android.view.animation.OvershootInterpolator
+import android.view.animation.PathInterpolator
 import android.widget.TextView
 
 /** Shows a message from the Mac (e.g. "Claude finished · personal") over every app; tapping it opens Termux. */
@@ -44,7 +44,7 @@ class NoticeBanner(private val service: AccessibilityService) {
 
     private fun display(text: String, onTap: () -> Unit) {
         dismiss()
-        val border = SpinningBorder(dp(BORDER_DP).toFloat(), dp(CORNER_DP).toFloat())
+        val border = SpinningBorder(dp(BORDER_DP).toFloat(), dp(CORNER_DP).toFloat(), fillColor = ReyCastColors.PANEL_FILL)
         val banner = TextView(service).apply {
             this.text = text
             setTextColor(ReyCastColors.TEXT)
@@ -58,12 +58,13 @@ class NoticeBanner(private val service: AccessibilityService) {
                 onTap()
             }
         }
-        val params = bannerParams()
+        val params = bannerParams().apply { y = dp(TOP_DP - DROP_DP) }
         windowManager.addView(banner, params)
         shown = banner
         shownParams = params
         spinner = border.spin()
-        animate(banner, params, toY = dp(TOP_DP), toAlpha = 1f, ENTER_MS, OvershootInterpolator(1.4f), alphaSpeed = 4f)
+        // The launcher's entrance: a short drop while fading in.
+        animate(banner, params, toY = dp(TOP_DP), toAlpha = 1f, ENTER_MS, PathInterpolator(0.2f, 0.8f, 0.2f, 1f))
         handler.postDelayed(hide, SHOW_MS)
         playChime()
     }
@@ -161,7 +162,8 @@ class NoticeBanner(private val service: AccessibilityService) {
 
     private companion object {
         const val SHOW_MS = 6000L
-        const val ENTER_MS = 600L
+        const val ENTER_MS = 320L
+        const val DROP_DP = 14
         const val LEAVE_MS = 250L
         const val TOP_DP = 32
         const val OFFSCREEN_DP = 100
