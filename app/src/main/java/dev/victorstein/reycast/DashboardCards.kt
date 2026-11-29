@@ -358,18 +358,17 @@ class TodayCard(private val dashboard: DesktopDashboard) {
     }
 
     init {
-        card.addView(lines)
+        card.addView(lines, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         dashboard.place(card, right = 0.015f, top = 0.21f, bottom = 0.09f, width = 0.24f)
     }
 
     fun show(agenda: List<Agenda.Line>?) {
         lines.removeAllViews()
+        lines.gravity = if (agenda.isNullOrEmpty()) Gravity.CENTER else Gravity.TOP
         when {
             agenda == null -> lines.addView(dashboard.text("Calendar access needed", 15f, ReyCastColors.OVERLAY0))
             agenda.isEmpty() -> {
                 lines.addView(emptyArt, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                    gravity = Gravity.CENTER_HORIZONTAL
-                    topMargin = dashboard.dp(24)
                     bottomMargin = dashboard.dp(12)
                 })
                 lines.addView(dashboard.text("Nothing today", 15f, ReyCastColors.OVERLAY0).apply { gravity = Gravity.CENTER },
