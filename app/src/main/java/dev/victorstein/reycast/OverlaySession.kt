@@ -263,10 +263,10 @@ class OverlaySession(
 
     private companion object {
         val EASE_OUT = PathInterpolator(0.2f, 0.8f, 0.2f, 1f)
-        const val PANEL_MS = 160L
-        const val ROW_MS = 180L
-        const val ROW_DELAY_MS = 40L
-        const val ROW_STAGGER_MS = 25L
+        const val PANEL_MS = 320L
+        const val ROW_MS = 340L
+        const val ROW_DELAY_MS = 80L
+        const val ROW_STAGGER_MS = 50L
         const val TAG = "ReyCast"
     }
 }
