@@ -352,6 +352,10 @@ class MediaCard(private val dashboard: DesktopDashboard) {
 class TodayCard(private val dashboard: DesktopDashboard) {
     private val card = dashboard.card("today")
     private val lines = LinearLayout(dashboard.context).apply { orientation = LinearLayout.VERTICAL }
+    // Built once and re-added: it decodes the sheet, and the card is rebuilt every minute.
+    private val emptyArt by lazy {
+        PixelAnimation(dashboard.context, R.drawable.empty_today, intArrayOf(140, 120, 120, 140, 140, 120, 120, 140), scale = 8)
+    }
 
     init {
         card.addView(lines)
@@ -362,7 +366,15 @@ class TodayCard(private val dashboard: DesktopDashboard) {
         lines.removeAllViews()
         when {
             agenda == null -> lines.addView(dashboard.text("Calendar access needed", 15f, ReyCastColors.OVERLAY0))
-            agenda.isEmpty() -> lines.addView(dashboard.text("Nothing today", 15f, ReyCastColors.OVERLAY0))
+            agenda.isEmpty() -> {
+                lines.addView(emptyArt, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    topMargin = dashboard.dp(24)
+                    bottomMargin = dashboard.dp(12)
+                })
+                lines.addView(dashboard.text("Nothing today", 15f, ReyCastColors.OVERLAY0).apply { gravity = Gravity.CENTER },
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            }
             else -> agenda.forEach { lines.addView(line(it)) }
         }
     }
