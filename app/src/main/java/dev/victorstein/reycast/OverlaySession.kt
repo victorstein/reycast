@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -13,11 +14,13 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.util.Log
 import android.view.ContextThemeWrapper
+import android.view.Display
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewTreeObserver
 import android.view.WindowManager
+import android.view.animation.PathInterpolator
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -82,6 +85,8 @@ class OverlaySession(
         entries = catalog.cached()
         render()
         logFirstFrame()
+        frost()
+        playEntrance()
         windowManager.addView(root, overlayParams())
         query.requestFocus()
 
@@ -141,6 +146,49 @@ class OverlaySession(
                 mainHandler.post { root.viewTreeObserver.removeOnDrawListener(this) }
             }
         })
+    }
+
+    private fun frost() {
+        val service = context as? ReyCastAccessibilityService ?: return
+        val panel = root.findViewById<View>(R.id.panel)
+        val backdrop = FrostedBackdrop(panel)
+        panel.background = LayerDrawable(arrayOf(backdrop, panel.background))
+        // Requested once the first frame is drawn: asked for earlier, the screenshot delays that frame ~30 ms.
+        root.viewTreeObserver.addOnDrawListener(object : ViewTreeObserver.OnDrawListener {
+            private var requested = false
+            override fun onDraw() {
+                if (requested) return
+                requested = true
+                // Removing an OnDrawListener from inside onDraw throws.
+                mainHandler.post {
+                    root.viewTreeObserver.removeOnDrawListener(this)
+                    if (closed) return@post
+                    service.frost(Display.DEFAULT_DISPLAY) { blurred, width, height ->
+                        if (!closed) backdrop.show(blurred, width, height)
+                    }
+                }
+            }
+        })
+    }
+
+    // Drop & cascade: the panel drops in as it fades, then the visible rows ripple in. Only on open, so
+    // typing never replays it, and it starts on the first frame, so the summon is no slower.
+    private fun playEntrance() {
+        val density = context.resources.displayMetrics.density
+        root.findViewById<View>(R.id.panel).apply {
+            alpha = 0f
+            translationY = -14 * density
+            animate().alpha(1f).translationY(0f).setDuration(PANEL_MS).setInterpolator(EASE_OUT).start()
+        }
+        rows.filter { it.visibility == View.VISIBLE }.forEachIndexed { index, row ->
+            row.alpha = 0f
+            row.translationY = -6 * density
+            row.animate().alpha(1f).translationY(0f)
+                .setStartDelay(ROW_DELAY_MS + index * ROW_STAGGER_MS)
+                .setDuration(ROW_MS)
+                .setInterpolator(EASE_OUT)
+                .start()
+        }
     }
 
     private fun render() {
@@ -240,6 +288,11 @@ class OverlaySession(
     }
 
     private companion object {
+        val EASE_OUT = PathInterpolator(0.2f, 0.8f, 0.2f, 1f)
+        const val PANEL_MS = 320L
+        const val ROW_MS = 340L
+        const val ROW_DELAY_MS = 80L
+        const val ROW_STAGGER_MS = 50L
         const val TAG = "ReyCast"
     }
 }
