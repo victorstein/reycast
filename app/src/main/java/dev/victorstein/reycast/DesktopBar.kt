@@ -25,14 +25,17 @@ class DesktopBar(context: Context) : FrameLayout(context) {
             ReyCastOverlay.toggle(context.applicationContext, SystemClock.uptimeMillis(), display)
         }
     }
-    private val clock = label(Gravity.START)
+    // Padding-free, so the gap either side of the camera is exactly CLOCK_GAP_DP.
+    private val day = label(Gravity.START).apply { setPadding(0, 0, 0, 0) }
+    private val time = label(Gravity.START).apply { setPadding(0, 0, 0, 0) }
     private val status = label(Gravity.END)
     private var cutout: Rect? = null
 
     init {
         setBackgroundColor(ReyCastColors.BASE)
         addView(mark)
-        addView(clock)
+        addView(day)
+        addView(time)
         addView(status)
         addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
             if (right - left != oldRight - oldLeft) post { placeClock(cutout) }
@@ -45,17 +48,24 @@ class DesktopBar(context: Context) : FrameLayout(context) {
 
     fun tickClock() {
         // A new format each tick, so a time-zone or locale change shows up; a home activity lives for days.
-        clock.text = SimpleDateFormat("EEEE HH:mm", Locale.getDefault()).format(Date())
+        val now = Date()
+        day.text = SimpleDateFormat("EEEE", Locale.getDefault()).format(now)
+        time.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now)
         placeClock(cutout)
     }
 
     fun placeClock(cutout: Rect?) {
         this.cutout = cutout
         if (width == 0) return
-        clock.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
-        val left = ClockPlacement.left(width, clock.measuredWidth, cutout?.left, cutout?.right, gap = dp(8))
-        val params = clock.layoutParams as LayoutParams
-        if (params.leftMargin != left) clock.layoutParams = params.apply { leftMargin = left }
+        day.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
+        val split = ClockPlacement.split(width, day.measuredWidth, cutout?.left, cutout?.right, gap = dp(CLOCK_GAP_DP))
+        moveTo(day, split.dayLeft)
+        moveTo(time, split.timeLeft)
+    }
+
+    private fun moveTo(view: TextView, left: Int) {
+        val params = view.layoutParams as LayoutParams
+        if (params.leftMargin != left) view.layoutParams = params.apply { leftMargin = left }
     }
 
     private fun label(gravity: Int) = TextView(context).apply {
@@ -71,5 +81,6 @@ class DesktopBar(context: Context) : FrameLayout(context) {
 
     companion object {
         const val HEIGHT_DP = 26
+        private const val CLOCK_GAP_DP = 10
     }
 }
