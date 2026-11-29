@@ -54,4 +54,17 @@ class RainFieldTest {
         }
         assertTrue(seen > 0)
     }
+
+    @Test
+    fun theBottomOfTheScreenGetsItsShareOfRain() {
+        val f = field()
+        repeat(200) { f.step() }
+        var inBottomTenth = 0
+        repeat(500) {
+            f.step()
+            inBottomTenth += f.drops.count { it.y >= f.height * 0.9f }
+        }
+        val share = inBottomTenth / (500f * f.drops.size)
+        assertTrue("bottom tenth holds ${"%.3f".format(share)} of the drops", share >= 0.04f)
+    }
 }
