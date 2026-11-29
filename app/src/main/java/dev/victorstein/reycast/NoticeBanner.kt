@@ -10,10 +10,12 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.graphics.PixelFormat
+import android.graphics.drawable.LayerDrawable
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.util.TypedValue
+import android.view.Display
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -57,6 +59,11 @@ class NoticeBanner(private val service: AccessibilityService) {
                 dismiss()
                 onTap()
             }
+        }
+        val backdrop = FrostedBackdrop(banner)
+        banner.background = LayerDrawable(arrayOf(backdrop, border))
+        (service as? ReyCastAccessibilityService)?.frost(Display.DEFAULT_DISPLAY) { blurred, width, height ->
+            if (shown === banner) backdrop.show(blurred, width, height)
         }
         val params = bannerParams().apply { y = dp(TOP_DP - DROP_DP) }
         windowManager.addView(banner, params)

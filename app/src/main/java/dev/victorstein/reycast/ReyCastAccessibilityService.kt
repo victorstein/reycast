@@ -2,6 +2,11 @@ package dev.victorstein.reycast
 
 import android.accessibilityservice.AccessibilityService
 import android.content.BroadcastReceiver
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import java.util.concurrent.Executors
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -12,6 +17,8 @@ import dev.victorstein.reycast.android.LinkServer
 class ReyCastAccessibilityService : AccessibilityService() {
     private var linkServer: LinkServer? = null
     private var noticeBanner: NoticeBanner? = null
+    private val frostExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
     // The focus timer's callback doesn't advance in deep sleep; check it as soon as the screen comes back.
     private val screenOn = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = FocusSession.checkDue()
@@ -32,6 +39,27 @@ class ReyCastAccessibilityService : AccessibilityService() {
             registerReceiver(screenOn, filter, RECEIVER_NOT_EXPORTED)
             screenOnRegistered = true
         }
+    }
+
+    /**
+     * Screenshots [displayId] and hands the blurred result to [onFrost] on the main thread, for
+     * [FrostedBackdrop]. Android allows about one screenshot a second; a refused one is simply skipped.
+     */
+    fun frost(displayId: Int, onFrost: (blurred: Bitmap, screenWidth: Int, screenHeight: Int) -> Unit) {
+        takeScreenshot(displayId, frostExecutor, object : TakeScreenshotCallback {
+            override fun onSuccess(result: ScreenshotResult) {
+                val buffer = result.hardwareBuffer
+                val shot = Bitmap.wrapHardwareBuffer(buffer, result.colorSpace)
+                buffer.close()
+                if (shot == null) return
+                val blurred = FrostedBackdrop.blur(shot)
+                mainHandler.post { onFrost(blurred, shot.width, shot.height) }
+            }
+
+            override fun onFailure(errorCode: Int) {
+                Log.i(TAG, "frost screenshot refused: $errorCode")
+            }
+        })
     }
 
     fun notice(text: String, onTap: () -> Unit) {
@@ -63,5 +91,9 @@ class ReyCastAccessibilityService : AccessibilityService() {
         noticeBanner = null
         ReyCastOverlay.closeSession()
         if (ReyCastOverlay.accessibilityService === this) ReyCastOverlay.accessibilityService = null
+    }
+
+    private companion object {
+        const val TAG = "ReyCast"
     }
 }
