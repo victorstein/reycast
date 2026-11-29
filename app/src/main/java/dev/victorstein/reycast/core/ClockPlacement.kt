@@ -1,11 +1,14 @@
 package dev.victorstein.reycast.core
 
 object ClockPlacement {
-    /** Centred, unless that would put the clock under the top cutout; then just right of it. */
-    fun left(screenWidth: Int, clockWidth: Int, cutoutLeft: Int?, cutoutRight: Int?, gap: Int): Int {
-        val centred = (screenWidth - clockWidth) / 2
-        if (cutoutLeft == null || cutoutRight == null) return centred
-        val overlaps = centred < cutoutRight && centred + clockWidth > cutoutLeft
-        return if (overlaps) cutoutRight + gap else centred
+    data class Split(val dayLeft: Int, val timeLeft: Int)
+
+    /** The day ends just left of the top cutout and the time starts just right of it; with no cutout, both sit around the centre. */
+    fun split(screenWidth: Int, dayWidth: Int, cutoutLeft: Int?, cutoutRight: Int?, gap: Int): Split {
+        if (cutoutLeft == null || cutoutRight == null) {
+            val centre = screenWidth / 2
+            return Split(dayLeft = centre - gap / 2 - dayWidth, timeLeft = centre + gap / 2)
+        }
+        return Split(dayLeft = cutoutLeft - gap - dayWidth, timeLeft = cutoutRight + gap)
     }
 }

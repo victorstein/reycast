@@ -43,6 +43,9 @@ object ReyCastOverlay {
 
     var accessibilityService: ReyCastAccessibilityService? = null
 
+    /** Called on the main thread whenever the accessibility service (re)connects, e.g. after an install. */
+    var onServiceConnected: (() -> Unit)? = null
+
     fun closeSession() {
         session?.close()
     }
