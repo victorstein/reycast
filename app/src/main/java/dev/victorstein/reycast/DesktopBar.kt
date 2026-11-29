@@ -1,7 +1,10 @@
 package dev.victorstein.reycast
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Rect
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import android.os.SystemClock
@@ -31,11 +34,13 @@ class DesktopBar(context: Context) : FrameLayout(context) {
     private val time = label(Gravity.START).apply { frost() }
     private val status = label(Gravity.END)
     private val dogs = BarDogs(context)
-    private val gradient = DriftingGradient()
+    // Half strength, so the frosted wallpaper shows through the colours.
+    private val gradient = DriftingGradient(strength = 0.5f)
+    private val frost = FrostedBackdrop(this)
     private var cutout: Rect? = null
 
     init {
-        background = gradient
+        background = LayerDrawable(arrayOf(ColorDrawable(ReyCastColors.BASE), frost, gradient))
         // First, so the dogs walk behind the text and icons.
         addView(dogs, LayoutParams(0, 0, Gravity.START or Gravity.BOTTOM))
         addView(mark)
@@ -78,6 +83,9 @@ class DesktopBar(context: Context) : FrameLayout(context) {
             }
         }
     }
+
+    /** A blurred screenshot of the screen with the bar hidden: the wallpaper's top strip, frosted. */
+    fun showFrost(blurred: Bitmap, screenWidth: Int, screenHeight: Int) = frost.show(blurred, screenWidth, screenHeight)
 
     override fun onVisibilityAggregated(isVisible: Boolean) {
         super.onVisibilityAggregated(isVisible)

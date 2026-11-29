@@ -45,19 +45,27 @@ class ReyCastAccessibilityService : AccessibilityService() {
      * Screenshots [displayId] and hands the blurred result to [onFrost] on the main thread, for
      * [FrostedBackdrop]. Android allows about one screenshot a second; a refused one is simply skipped.
      */
-    fun frost(displayId: Int, onFrost: (blurred: Bitmap, screenWidth: Int, screenHeight: Int) -> Unit) {
+    fun frost(
+        displayId: Int,
+        onFailed: () -> Unit = {},
+        onFrost: (blurred: Bitmap, screenWidth: Int, screenHeight: Int) -> Unit,
+    ) {
         takeScreenshot(displayId, frostExecutor, object : TakeScreenshotCallback {
             override fun onSuccess(result: ScreenshotResult) {
                 val buffer = result.hardwareBuffer
                 val shot = Bitmap.wrapHardwareBuffer(buffer, result.colorSpace)
                 buffer.close()
-                if (shot == null) return
+                if (shot == null) {
+                    mainHandler.post(onFailed)
+                    return
+                }
                 val blurred = FrostedBackdrop.blur(shot)
                 mainHandler.post { onFrost(blurred, shot.width, shot.height) }
             }
 
             override fun onFailure(errorCode: Int) {
                 Log.i(TAG, "frost screenshot refused: $errorCode")
+                mainHandler.post(onFailed)
             }
         })
     }

@@ -13,8 +13,8 @@ import android.graphics.drawable.Drawable
 import android.view.animation.LinearInterpolator
 
 /** A Catppuccin gradient, darkened toward base so text stays readable, drifting sideways in a loop. */
-class DriftingGradient : Drawable() {
-    private val paint = Paint()
+class DriftingGradient(strength: Float = 1f) : Drawable() {
+    private val paint = Paint().apply { alpha = (strength * 255).toInt() }
     private val shift = Matrix()
     private var offset = 0f
     private val animator = ValueAnimator.ofFloat(0f, 1f).apply {
@@ -47,7 +47,7 @@ class DriftingGradient : Drawable() {
     override fun setColorFilter(colorFilter: ColorFilter?) = Unit
 
     @Deprecated("Deprecated in Java")
-    override fun getOpacity() = PixelFormat.OPAQUE
+    override fun getOpacity() = PixelFormat.TRANSLUCENT
 
     private companion object {
         const val PERIOD_MS = 20_000L

@@ -1,6 +1,10 @@
 package dev.victorstein.reycast
 
 import android.app.Activity
+import android.app.WallpaperManager
+import android.view.Display
+import android.view.View
+import android.view.ViewTreeObserver
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -84,6 +88,8 @@ class DesktopActivity : Activity() {
         val settings = DesktopSettings.parse(
             File(getExternalFilesDir(null), SETTINGS_FILE).takeIf { it.canRead() }?.readText().orEmpty(),
         )
+        lastFrost?.let { bar.showFrost(it.blurred, it.width, it.height) }
+        WallpaperManager.getInstance(this).addOnColorsChangedListener(wallpaperChanged, handler)
         calendar = CalendarSource(this, settings.skippedCalendars)
         if (settings.hasWeather) weather = WeatherFetcher(weatherExecutor, handler, settings.latitude!!, settings.longitude!!)
         dashboard.showWeatherLabel(settings.weatherLabel)
@@ -113,8 +119,53 @@ class DesktopActivity : Activity() {
         })
     }
 
+    private val wallpaperChanged = WallpaperManager.OnColorsChangedListener { _, which ->
+        if (which and WallpaperManager.FLAG_SYSTEM != 0) {
+            lastFrost = null
+            frostBar()
+        }
+    }
+
+    // Android won't show an app other windows' pixels, and One UI has live blur switched off, so the frost
+    // is a screenshot taken with the bar hidden. The strip under the bar is never covered by app windows,
+    // so the screenshot shows only the wallpaper there; it stays right until the wallpaper changes.
+    private fun frostBar() {
+        val service = ReyCastOverlay.accessibilityService ?: return
+        if (lastFrost != null || frostPending) return
+        frostPending = true
+        bar.visibility = View.INVISIBLE
+        val restore = Runnable {
+            frostPending = false
+            bar.visibility = View.VISIBLE
+        }
+        handler.postDelayed(restore, FROST_TIMEOUT_MS)
+        val decor = window.decorView
+        decor.viewTreeObserver.addOnDrawListener(object : ViewTreeObserver.OnDrawListener {
+            private var requested = false
+            override fun onDraw() {
+                if (requested) return
+                requested = true
+                // Removing an OnDrawListener from inside onDraw throws.
+                handler.post {
+                    decor.viewTreeObserver.removeOnDrawListener(this)
+                    service.frost(Display.DEFAULT_DISPLAY, onFailed = {
+                        handler.removeCallbacks(restore)
+                        restore.run()
+                    }) { blurred, width, height ->
+                        handler.removeCallbacks(restore)
+                        restore.run()
+                        lastFrost = Frost(blurred, width, height)
+                        bar.showFrost(blurred, width, height)
+                    }
+                }
+            }
+        })
+        decor.invalidate()
+    }
+
     override fun onStart() {
         super.onStart()
+        frostBar()
         val clockChanges = IntentFilter().apply {
             addAction(Intent.ACTION_TIME_TICK)
             addAction(Intent.ACTION_TIME_CHANGED)
@@ -161,12 +212,18 @@ class DesktopActivity : Activity() {
     }
 
     override fun onDestroy() {
+        WallpaperManager.getInstance(this).removeOnColorsChangedListener(wallpaperChanged)
         weatherExecutor.shutdownNow()
         super.onDestroy()
     }
 
     private companion object {
         const val SYSTEM_SAMPLE_MS = 2_000L
+        const val FROST_TIMEOUT_MS = 1_000L
+        // Process-wide: one screenshot per wallpaper, reapplied to the bar of a recreated desktop.
+        class Frost(val blurred: android.graphics.Bitmap, val width: Int, val height: Int)
+        var lastFrost: Frost? = null
+        var frostPending = false
         const val WEATHER_MAX_AGE_MS = 30 * 60_000L
         const val WEATHER_RETRY_MS = 60_000L
         const val FOCUS_TICK_MS = 1_000L
