@@ -1,6 +1,7 @@
 package dev.victorstein.reycast
 
 import android.app.Activity
+import android.util.Log
 import android.app.WallpaperManager
 import android.view.Display
 import android.view.View
@@ -148,12 +149,13 @@ class DesktopActivity : Activity() {
                 // Removing an OnDrawListener from inside onDraw throws.
                 handler.post {
                     decor.viewTreeObserver.removeOnDrawListener(this)
-                    service.frost(Display.DEFAULT_DISPLAY, onFailed = {
+                    service.frost(Display.DEFAULT_DISPLAY, halvings = BAR_FROST_HALVINGS, onFailed = {
                         handler.removeCallbacks(restore)
                         restore.run()
                     }) { blurred, width, height ->
                         handler.removeCallbacks(restore)
                         restore.run()
+                        Log.i(TAG, "bar frosted from a ${blurred.width}×${blurred.height} snapshot")
                         lastFrost = Frost(blurred, width, height)
                         bar.showFrost(blurred, width, height)
                     }
@@ -187,6 +189,8 @@ class DesktopActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        // Also here: after an install or a restart, the accessibility service can connect after onStart.
+        frostBar()
         window.insetsController?.apply {
             systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(WindowInsets.Type.statusBars())
@@ -220,6 +224,9 @@ class DesktopActivity : Activity() {
     private companion object {
         const val SYSTEM_SAMPLE_MS = 2_000L
         const val FROST_TIMEOUT_MS = 1_000L
+        // Lighter than the launcher's blur (5): the bar shows more of the wallpaper's shapes, like clearer glass.
+        const val BAR_FROST_HALVINGS = 4
+        const val TAG = "ReyCast"
         // Process-wide: one screenshot per wallpaper, reapplied to the bar of a recreated desktop.
         class Frost(val blurred: android.graphics.Bitmap, val width: Int, val height: Int)
         var lastFrost: Frost? = null

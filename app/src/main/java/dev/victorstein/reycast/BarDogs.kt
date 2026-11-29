@@ -21,6 +21,14 @@ class BarDogs(context: Context) : View(context) {
     private val target = Rect()
     private var dogs: List<DogWalker> = emptyList()
     private var running = false
+    private val hidingSpots = mutableListOf<Rect>()
+
+    /** Areas (in this view's coordinates) the dogs pass behind, such as the day and time capsules. */
+    fun hideBehind(spots: List<Rect>) {
+        hidingSpots.clear()
+        hidingSpots += spots
+        invalidate()
+    }
 
     private val tick = object : Runnable {
         override fun run() {
@@ -36,6 +44,8 @@ class BarDogs(context: Context) : View(context) {
     }
 
     override fun onDraw(canvas: Canvas) {
+        canvas.save()
+        hidingSpots.forEach { canvas.clipOutRect(it) }
         dogs.forEachIndexed { breed, dog ->
             val sourceLeft = dog.frame * frameWidth + breed * dogWidth
             source.set(sourceLeft, 0, sourceLeft + dogWidth, sheet.height)
@@ -48,6 +58,7 @@ class BarDogs(context: Context) : View(context) {
             canvas.drawBitmap(sheet, source, target, paint)
             canvas.restore()
         }
+        canvas.restore()
     }
 
     override fun onVisibilityAggregated(isVisible: Boolean) {

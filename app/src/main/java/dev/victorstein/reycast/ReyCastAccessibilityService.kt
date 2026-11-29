@@ -47,6 +47,7 @@ class ReyCastAccessibilityService : AccessibilityService() {
      */
     fun frost(
         displayId: Int,
+        halvings: Int = FrostedBackdrop.HALVINGS,
         onFailed: () -> Unit = {},
         onFrost: (blurred: Bitmap, screenWidth: Int, screenHeight: Int) -> Unit,
     ) {
@@ -59,7 +60,7 @@ class ReyCastAccessibilityService : AccessibilityService() {
                     mainHandler.post(onFailed)
                     return
                 }
-                val blurred = FrostedBackdrop.blur(shot)
+                val blurred = FrostedBackdrop.blur(shot, halvings)
                 mainHandler.post { onFrost(blurred, shot.width, shot.height) }
             }
 

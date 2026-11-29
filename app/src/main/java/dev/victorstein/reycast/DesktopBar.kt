@@ -34,8 +34,8 @@ class DesktopBar(context: Context) : FrameLayout(context) {
     private val time = label(Gravity.START).apply { frost() }
     private val status = label(Gravity.END)
     private val dogs = BarDogs(context)
-    // Half strength, so the frosted wallpaper shows through the colours.
-    private val gradient = DriftingGradient(strength = 0.5f)
+    // Faint, so the frosted wallpaper carries the bar with just a hint of colour drifting over it.
+    private val gradient = DriftingGradient(strength = 0.35f)
     private val frost = FrostedBackdrop(this)
     private var cutout: Rect? = null
 
@@ -71,9 +71,18 @@ class DesktopBar(context: Context) : FrameLayout(context) {
         val split = ClockPlacement.split(width, day.measuredWidth, cutout?.left, cutout?.right, gap = dp(CLOCK_GAP_DP))
         moveTo(day, split.dayLeft)
         moveTo(time, split.timeLeft)
-        // From after the mark to just before the time, so the dogs never cross the time or the icons.
+        // From after the mark to just before the icons; they pass behind the day and time capsules.
+        status.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
+        time.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
         val dogsLeft = mark.measuredWidth + dp(DOGS_MARGIN_DP)
-        val dogsWidth = split.timeLeft - dp(DOGS_MARGIN_DP) - dogsLeft
+        val dogsWidth = width - status.measuredWidth - dp(DOGS_MARGIN_DP) - dogsLeft
+        // The capsules' glass in the dogs' coordinates: the dogs' view is the bar's bottom half.
+        val top = dp(GLASS_INSET_DP) - height / 2
+        val bottom = height - dp(GLASS_INSET_DP) - height / 2
+        dogs.hideBehind(listOf(
+            Rect(split.dayLeft - dogsLeft, top, split.dayLeft + day.measuredWidth - dogsLeft, bottom),
+            Rect(split.timeLeft - dogsLeft, top, split.timeLeft + time.measuredWidth - dogsLeft, bottom),
+        ))
         val params = dogs.layoutParams as LayoutParams
         if (params.leftMargin != dogsLeft || params.width != dogsWidth || params.height != height / 2) {
             dogs.layoutParams = params.apply {

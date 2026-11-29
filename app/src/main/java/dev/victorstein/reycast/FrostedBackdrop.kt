@@ -57,13 +57,13 @@ class FrostedBackdrop(private val host: View) : Drawable() {
 
     companion object {
         private const val FADE_MS = 150L
-        private const val HALVINGS = 5
+        const val HALVINGS = 5
 
         // Halving with bilinear filtering averages 2×2 blocks each time; five halvings make a smooth,
         // cheap blur, and drawing the small image stretched back up with filtering softens it further.
-        fun blur(screenshot: Bitmap): Bitmap {
+        fun blur(screenshot: Bitmap, halvings: Int = HALVINGS): Bitmap {
             var image = screenshot.copy(Bitmap.Config.ARGB_8888, false)
-            repeat(HALVINGS) {
+            repeat(halvings) {
                 val next = Bitmap.createScaledBitmap(image, maxOf(1, image.width / 2), maxOf(1, image.height / 2), true)
                 image.recycle()
                 image = next
