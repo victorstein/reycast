@@ -36,7 +36,7 @@ class DesktopBar(context: Context) : FrameLayout(context) {
     init {
         background = gradient
         // First, so the dogs walk behind the text and icons.
-        addView(dogs, LayoutParams(LayoutParams.MATCH_PARENT, 0, Gravity.BOTTOM))
+        addView(dogs, LayoutParams(0, 0, Gravity.START or Gravity.BOTTOM))
         addView(mark)
         addView(day)
         addView(time)
@@ -65,8 +65,17 @@ class DesktopBar(context: Context) : FrameLayout(context) {
         val split = ClockPlacement.split(width, day.measuredWidth, cutout?.left, cutout?.right, gap = dp(CLOCK_GAP_DP))
         moveTo(day, split.dayLeft)
         moveTo(time, split.timeLeft)
+        // From after the mark to just before the time, so the dogs never cross the time or the icons.
+        val dogsLeft = mark.measuredWidth
+        val dogsWidth = split.timeLeft - dp(DOGS_MARGIN_DP) - dogsLeft
         val params = dogs.layoutParams as LayoutParams
-        if (params.height != height / 2) dogs.layoutParams = params.apply { height = this@DesktopBar.height / 2 }
+        if (params.leftMargin != dogsLeft || params.width != dogsWidth || params.height != height / 2) {
+            dogs.layoutParams = params.apply {
+                leftMargin = dogsLeft
+                width = dogsWidth
+                height = this@DesktopBar.height / 2
+            }
+        }
     }
 
     override fun onVisibilityAggregated(isVisible: Boolean) {
@@ -93,5 +102,6 @@ class DesktopBar(context: Context) : FrameLayout(context) {
     companion object {
         const val HEIGHT_DP = 26
         private const val CLOCK_GAP_DP = 44
+        private const val DOGS_MARGIN_DP = 8
     }
 }
