@@ -2,7 +2,6 @@ package dev.victorstein.reycast
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
-import android.graphics.Color
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.PointF
@@ -83,9 +82,9 @@ class HintSession(
 
     private fun createBadge(label: String) = TextView(root.context).apply {
         text = label.uppercase()
-        setTextColor(Color.BLACK)
+        setTextColor(ReyCastColors.BASE)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-        typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+        typeface = Typeface.create(ReyCastFont.get(service), Typeface.BOLD)
         setBackgroundResource(R.drawable.hint_badge_bg)
         val padX = dp(4)
         val padY = dp(1)
@@ -187,6 +186,6 @@ class HintSession(
         const val TAG = "ReyCast"
         const val TAP_MS = 50L
         const val LONG_PRESS_MS = 600L
-        val TYPED_COLOR = Color.argb(110, 0, 0, 0)
+        const val TYPED_COLOR = ReyCastColors.OVERLAY0
     }
 }

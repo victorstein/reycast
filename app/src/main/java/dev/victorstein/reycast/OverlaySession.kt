@@ -151,7 +151,10 @@ class OverlaySession(
             row.visibility = if (entry == null) View.GONE else View.VISIBLE
             if (entry != null) {
                 row.tag = entry.component
-                row.findViewById<TextView>(R.id.label).text = entry.label
+                row.findViewById<TextView>(R.id.label).apply {
+                    text = entry.label
+                    setTextColor(if (index == selected) ReyCastColors.BLUE else ReyCastColors.TEXT)
+                }
                 row.setBackgroundResource(if (index == selected) R.drawable.row_selected_bg else 0)
                 bindIcon(row.findViewById(R.id.icon), entry.component)
             }

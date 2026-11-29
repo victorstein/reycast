@@ -31,9 +31,9 @@ class NoticeBanner(private val service: AccessibilityService) {
     private var animator: ValueAnimator? = null
     private var spinner: ValueAnimator? = null
 
-    /** Safe from any thread; a newer notice replaces the one on screen. */
-    fun show(text: String) {
-        handler.post { display(text) }
+    /** Safe from any thread; a newer notice replaces the one on screen. Tapping it dismisses it, then runs [onTap]. */
+    fun show(text: String, onTap: () -> Unit = ::openTermux) {
+        handler.post { display(text, onTap) }
     }
 
     /** Main thread only. Also drops notices still queued, so none appears after the service is gone. */
@@ -42,19 +42,20 @@ class NoticeBanner(private val service: AccessibilityService) {
         dismiss()
     }
 
-    private fun display(text: String) {
+    private fun display(text: String, onTap: () -> Unit) {
         dismiss()
         val border = SpinningBorder(dp(BORDER_DP).toFloat(), dp(CORNER_DP).toFloat())
         val banner = TextView(service).apply {
             this.text = text
             setTextColor(ReyCastColors.TEXT)
+            typeface = ReyCastFont.get(service)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
             background = border
             setPadding(dp(22), dp(14), dp(22), dp(14))
             alpha = 0f
             setOnClickListener {
                 dismiss()
-                openTermux()
+                onTap()
             }
         }
         val params = bannerParams()
@@ -165,7 +166,7 @@ class NoticeBanner(private val service: AccessibilityService) {
         const val TOP_DP = 32
         const val OFFSCREEN_DP = 100
         const val BORDER_DP = 3
-        const val CORNER_DP = 14
+        const val CORNER_DP = 0
         const val TERMUX = "com.termux"
         const val TAG = "ReyCastNotice"
     }
