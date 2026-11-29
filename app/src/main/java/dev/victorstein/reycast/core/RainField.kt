@@ -1,7 +1,6 @@
 package dev.victorstein.reycast.core
 
 import kotlin.math.ceil
-import kotlin.math.sqrt
 import kotlin.random.Random
 
 /** Pixel-grid rain for the desktop: slanted drops that restart at the top, splashing on the lower part. */
@@ -37,16 +36,17 @@ class RainField(val width: Int, val height: Int, dropCount: Int, private val ran
         }
     }
 
-    // Each drop lands at its own row in the lower part, biased toward the bottom (square root), so the
-    // rain visibly reaches the bottom edge instead of thinning out above it.
-    private fun landingRow() = height * (SPLASH_FROM + sqrt(random.nextFloat()) * (1 - SPLASH_FROM))
+    // Each drop lands at its own row, evenly spread over the band, so splashes cover the street rather
+    // than bunching at one line.
+    private fun landingRow() = height * (SPLASH_FROM + random.nextFloat() * (SPLASH_TO - SPLASH_FROM))
 
     companion object {
         const val SLANT = 0.25f
         const val SPEED = 3.2f
         const val SHADES = 4
-        /** Splashes land below this fraction of the height: the street, in a typical street scene. */
-        const val SPLASH_FROM = 0.8f
+        /** Splashes land between these fractions of the height: the street, in a typical street scene. */
+        const val SPLASH_FROM = 0.7f
+        const val SPLASH_TO = 0.95f
         const val SPLASH_LIFE = 5
     }
 }

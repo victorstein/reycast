@@ -56,15 +56,18 @@ class RainFieldTest {
     }
 
     @Test
-    fun theBottomOfTheScreenGetsItsShareOfRain() {
+    fun splashesSpreadBetweenSeventyAndNinetyFivePercentDown() {
         val f = field()
-        repeat(200) { f.step() }
-        var inBottomTenth = 0
-        repeat(500) {
+        var lowest = 0
+        var highest = f.height
+        repeat(1000) {
             f.step()
-            inBottomTenth += f.drops.count { it.y >= f.height * 0.9f }
+            f.splashes.forEach {
+                lowest = maxOf(lowest, it.y)
+                highest = minOf(highest, it.y)
+            }
         }
-        val share = inBottomTenth / (500f * f.drops.size)
-        assertTrue("bottom tenth holds ${"%.3f".format(share)} of the drops", share >= 0.04f)
+        assertTrue("highest splash at $highest", highest <= f.height * 0.72)
+        assertTrue("lowest splash at $lowest", lowest >= f.height * 0.93 && lowest <= f.height * 0.95 + 1)
     }
 }
