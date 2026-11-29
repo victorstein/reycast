@@ -123,14 +123,21 @@ class DesktopActivity : Activity() {
     private val wallpaperChanged = WallpaperManager.OnColorsChangedListener { _, which ->
         if (which and WallpaperManager.FLAG_SYSTEM != 0) {
             lastFrost = null
-            frostBar()
+            scheduleFrost()
         }
     }
 
     // Android won't show an app other windows' pixels, and One UI has live blur switched off, so the frost
     // is a screenshot taken with the bar hidden. The strip under the bar is never covered by app windows,
     // so the screenshot shows only the wallpaper there; it stays right until the wallpaper changes.
-    private val retryFrost = Runnable { frostBar() }
+    private val frostNow = Runnable { frostBar() }
+
+    // Not at once: while ReyCast (re)starts, Android shows a saved picture of the previous desktop, bar
+    // and dogs included, and a screenshot taken then would freeze that into the frost.
+    private fun scheduleFrost(delayMs: Long = FROST_START_DELAY_MS) {
+        handler.removeCallbacks(frostNow)
+        handler.postDelayed(frostNow, delayMs)
+    }
 
     private fun frostBar() {
         val service = ReyCastOverlay.accessibilityService ?: return
@@ -149,13 +156,15 @@ class DesktopActivity : Activity() {
                 if (requested) return
                 requested = true
                 // Removing an OnDrawListener from inside onDraw throws.
-                handler.post {
-                    decor.viewTreeObserver.removeOnDrawListener(this)
+                handler.post { decor.viewTreeObserver.removeOnDrawListener(this) }
+                // Drawn is not yet shown: give the bar-less frame time to reach the screen, or the
+                // screenshot catches the previous frame, bar and dogs included.
+                handler.postDelayed({
                     service.frost(Display.DEFAULT_DISPLAY, halvings = BAR_FROST_HALVINGS, onFailed = {
                         handler.removeCallbacks(restore)
                         restore.run()
                         // Usually refused because a notice or the launcher took one within the second.
-                        handler.postDelayed(retryFrost, FROST_RETRY_MS)
+                        scheduleFrost(FROST_RETRY_MS)
                     }) { blurred, width, height ->
                         handler.removeCallbacks(restore)
                         restore.run()
@@ -163,7 +172,7 @@ class DesktopActivity : Activity() {
                         lastFrost = Frost(blurred, width, height)
                         bar.showFrost(blurred, width, height)
                     }
-                }
+                }, FROST_SETTLE_MS)
             }
         })
         decor.invalidate()
@@ -172,8 +181,8 @@ class DesktopActivity : Activity() {
     override fun onStart() {
         super.onStart()
         // After an install or a restart the service connects after the desktop starts; frost then.
-        ReyCastOverlay.onServiceConnected = ::frostBar
-        frostBar()
+        ReyCastOverlay.onServiceConnected = { scheduleFrost() }
+        scheduleFrost()
         val clockChanges = IntentFilter().apply {
             addAction(Intent.ACTION_TIME_TICK)
             addAction(Intent.ACTION_TIME_CHANGED)
@@ -196,7 +205,7 @@ class DesktopActivity : Activity() {
     override fun onResume() {
         super.onResume()
         // Also here: after an install or a restart, the accessibility service can connect after onStart.
-        frostBar()
+        scheduleFrost()
         window.insetsController?.apply {
             systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(WindowInsets.Type.statusBars())
@@ -213,7 +222,7 @@ class DesktopActivity : Activity() {
         FocusSession.onChange = null
         mediaWatcher.stop()
         handler.removeCallbacks(refreshMedia)
-        handler.removeCallbacks(retryFrost)
+        handler.removeCallbacks(frostNow)
         ReyCastOverlay.onServiceConnected = null
         super.onStop()
     }
@@ -231,8 +240,10 @@ class DesktopActivity : Activity() {
 
     private companion object {
         const val SYSTEM_SAMPLE_MS = 2_000L
-        const val FROST_TIMEOUT_MS = 1_000L
+        const val FROST_TIMEOUT_MS = 1_500L
         const val FROST_RETRY_MS = 2_000L
+        const val FROST_START_DELAY_MS = 1_500L
+        const val FROST_SETTLE_MS = 100L
         // Lighter than the launcher's blur (5): the bar shows more of the wallpaper's shapes, like clearer glass.
         const val BAR_FROST_HALVINGS = 4
         const val TAG = "ReyCast"
