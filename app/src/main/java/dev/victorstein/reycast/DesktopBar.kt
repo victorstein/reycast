@@ -2,6 +2,8 @@ package dev.victorstein.reycast
 
 import android.content.Context
 import android.graphics.Rect
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.os.SystemClock
 import android.util.TypedValue
 import android.view.Gravity
@@ -25,9 +27,8 @@ class DesktopBar(context: Context) : FrameLayout(context) {
             ReyCastOverlay.toggle(context.applicationContext, SystemClock.uptimeMillis(), display)
         }
     }
-    // Padding-free, so the gap either side of the camera is exactly CLOCK_GAP_DP.
-    private val day = label(Gravity.START).apply { setPadding(0, 0, 0, 0) }
-    private val time = label(Gravity.START).apply { setPadding(0, 0, 0, 0) }
+    private val day = label(Gravity.START).apply { frost() }
+    private val time = label(Gravity.START).apply { frost() }
     private val status = label(Gravity.END)
     private val dogs = BarDogs(context)
     private val gradient = DriftingGradient()
@@ -66,7 +67,7 @@ class DesktopBar(context: Context) : FrameLayout(context) {
         moveTo(day, split.dayLeft)
         moveTo(time, split.timeLeft)
         // From after the mark to just before the time, so the dogs never cross the time or the icons.
-        val dogsLeft = mark.measuredWidth
+        val dogsLeft = mark.measuredWidth + dp(DOGS_MARGIN_DP)
         val dogsWidth = split.timeLeft - dp(DOGS_MARGIN_DP) - dogsLeft
         val params = dogs.layoutParams as LayoutParams
         if (params.leftMargin != dogsLeft || params.width != dogsWidth || params.height != height / 2) {
@@ -97,11 +98,26 @@ class DesktopBar(context: Context) : FrameLayout(context) {
         layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT, gravity)
     }
 
+    // A glass capsule: a light see-through tint with a faint bright edge, inset from the bar's top and
+    // bottom. The gradient behind is smooth already, so tint and edge read as frosted without a blur.
+    private fun TextView.frost() {
+        val glass = GradientDrawable().apply {
+            setColor(GLASS_FILL)
+            setStroke(dp(1), GLASS_EDGE)
+        }
+        background = InsetDrawable(glass, 0, dp(GLASS_INSET_DP), 0, dp(GLASS_INSET_DP))
+        setPadding(dp(GLASS_PADDING_DP), 0, dp(GLASS_PADDING_DP), 0)
+    }
+
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     companion object {
         const val HEIGHT_DP = 26
         private const val CLOCK_GAP_DP = 44
         private const val DOGS_MARGIN_DP = 8
+        private const val GLASS_FILL = 0x26FFFFFF
+        private const val GLASS_EDGE = 0x47FFFFFF
+        private const val GLASS_INSET_DP = 5
+        private const val GLASS_PADDING_DP = 12
     }
 }
