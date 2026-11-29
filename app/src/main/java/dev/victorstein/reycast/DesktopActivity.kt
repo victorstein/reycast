@@ -101,6 +101,12 @@ class DesktopActivity : Activity() {
             addView(dashboard, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             addView(bar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, barHeight, Gravity.TOP))
             setOnApplyWindowInsetsListener { view, insets ->
+                // As tall as the strip Android keeps clear of app windows, the hidden status bar's height:
+                // any taller and a maximized window covers the bar's lower edge.
+                val reserved = insets.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()).top
+                if (reserved > 0 && bar.layoutParams.height != reserved) {
+                    bar.layoutParams = bar.layoutParams.apply { height = reserved }
+                }
                 bar.placeClock(insets.displayCutout?.boundingRects?.firstOrNull { it.top == 0 })
                 view.onApplyWindowInsets(insets)
             }

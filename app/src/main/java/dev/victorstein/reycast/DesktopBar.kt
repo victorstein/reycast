@@ -16,7 +16,7 @@ import java.util.Locale
 
 /** Omarchy's Waybar, reduced to what ReyCast has: a mark that opens the launcher, the clock, device status. */
 class DesktopBar(context: Context) : FrameLayout(context) {
-    private val padding = dp(13)
+    private val padding = dp(15)
     private val mark = label(Gravity.START).apply {
         text = BarGlyphs.MARK
         // Otherwise it is the desktop's only focusable view and wears the keyboard-focus highlight.
@@ -60,7 +60,7 @@ class DesktopBar(context: Context) : FrameLayout(context) {
 
     private fun label(gravity: Int) = TextView(context).apply {
         setTextColor(ReyCastColors.TEXT)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
         typeface = ReyCastFont.get(context)
         setPadding(padding, 0, padding, 0)
         this.gravity = Gravity.CENTER_VERTICAL
