@@ -130,6 +130,8 @@ class DesktopActivity : Activity() {
     // Android won't show an app other windows' pixels, and One UI has live blur switched off, so the frost
     // is a screenshot taken with the bar hidden. The strip under the bar is never covered by app windows,
     // so the screenshot shows only the wallpaper there; it stays right until the wallpaper changes.
+    private val retryFrost = Runnable { frostBar() }
+
     private fun frostBar() {
         val service = ReyCastOverlay.accessibilityService ?: return
         if (lastFrost != null || frostPending) return
@@ -152,6 +154,8 @@ class DesktopActivity : Activity() {
                     service.frost(Display.DEFAULT_DISPLAY, halvings = BAR_FROST_HALVINGS, onFailed = {
                         handler.removeCallbacks(restore)
                         restore.run()
+                        // Usually refused because a notice or the launcher took one within the second.
+                        handler.postDelayed(retryFrost, FROST_RETRY_MS)
                     }) { blurred, width, height ->
                         handler.removeCallbacks(restore)
                         restore.run()
@@ -167,6 +171,8 @@ class DesktopActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        // After an install or a restart the service connects after the desktop starts; frost then.
+        ReyCastOverlay.onServiceConnected = ::frostBar
         frostBar()
         val clockChanges = IntentFilter().apply {
             addAction(Intent.ACTION_TIME_TICK)
@@ -207,6 +213,8 @@ class DesktopActivity : Activity() {
         FocusSession.onChange = null
         mediaWatcher.stop()
         handler.removeCallbacks(refreshMedia)
+        handler.removeCallbacks(retryFrost)
+        ReyCastOverlay.onServiceConnected = null
         super.onStop()
     }
 
@@ -224,6 +232,7 @@ class DesktopActivity : Activity() {
     private companion object {
         const val SYSTEM_SAMPLE_MS = 2_000L
         const val FROST_TIMEOUT_MS = 1_000L
+        const val FROST_RETRY_MS = 2_000L
         // Lighter than the launcher's blur (5): the bar shows more of the wallpaper's shapes, like clearer glass.
         const val BAR_FROST_HALVINGS = 4
         const val TAG = "ReyCast"

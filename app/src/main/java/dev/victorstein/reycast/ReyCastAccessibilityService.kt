@@ -27,6 +27,7 @@ class ReyCastAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         ReyCastOverlay.accessibilityService = this
+        ReyCastOverlay.onServiceConnected?.invoke()
         linkServer?.stop()
         noticeBanner?.release()
         val banner = NoticeBanner(this).also { noticeBanner = it }
