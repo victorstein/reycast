@@ -30,10 +30,11 @@ class DesktopBar(context: Context) : FrameLayout(context) {
     private val time = label(Gravity.START).apply { setPadding(0, 0, 0, 0) }
     private val status = label(Gravity.END)
     private val dog = BarDog(context)
+    private val gradient = DriftingGradient()
     private var cutout: Rect? = null
 
     init {
-        setBackgroundColor(ReyCastColors.BASE)
+        background = gradient
         addView(mark)
         addView(day)
         addView(time)
@@ -74,6 +75,11 @@ class DesktopBar(context: Context) : FrameLayout(context) {
                 height = this@DesktopBar.height / 2
             }
         }
+    }
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        gradient.setRunning(isVisible)
     }
 
     private fun moveTo(view: TextView, left: Int) {
