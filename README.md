@@ -9,10 +9,12 @@ desktop:
 - **Scroll mode**: scroll any app with `j`/`k`, `d`/`u` and `gg`/`G`.
 - **Links from another computer**: when you work on a remote machine over ssh, its `open <url>` can open
   the page in the tablet's browser, including OAuth logins that call back to `localhost`.
+- **Desktop**: ReyCast is the home screen, so in DeX the desktop is your wallpaper under an
+  Omarchy-style top bar.
 - **Notices**: that remote machine can pop a banner over every app, for example when a long task
   finishes.
 
-Everything runs as an accessibility overlay, so it works over any app and DeX does not hide it. There
+Apart from the desktop, everything runs as an accessibility overlay, so it works over any app and DeX does not hide it. There
 is no settings screen: shortcuts come from a key remapper, such as
 [Key Mapper](https://github.com/keymapperorg/KeyMapper), sending broadcasts.
 
@@ -34,6 +36,11 @@ It builds the debug APK, installs it over adb and then:
 
 - grants "Display over other apps" (`appops set ... SYSTEM_ALERT_WINDOW allow`);
 - enables the ReyCast accessibility service, keeping any services already enabled;
+- grants Bluetooth access, so the desktop bar can show Bluetooth state;
+- grants calendar access, for the desktop's Today card;
+- makes ReyCast the home app (see [Desktop](#desktop));
+- grants notification access, which the desktop's Now playing card needs to read what is playing;
+- pushes `~/.config/reycast/desktop.properties` (see [Desktop](#desktop)), if present;
 - creates a shared secret at `~/.config/reycast/link-token` (if missing) and pushes it to the tablet for
   the link server.
 
@@ -60,6 +67,54 @@ adb shell am broadcast -a dev.victorstein.reycast.TOGGLE -n dev.victorstein.reyc
 In Key Mapper, map a key to an **Intent** action with target **Broadcast receiver**, the action above,
 and the component `dev.victorstein.reycast/.ToggleReceiver`. A broadcast (rather than launching an
 activity) matters in DeX, which caps how many apps a desktop keeps open.
+
+## Desktop
+
+ReyCast is a home app. In DeX its desktop is the system wallpaper with a thin bar across the top, in place
+of Android's status bar, styled after [Omarchy](https://omarchy.org)'s Waybar:
+
+- left: a mark that opens the launcher when tapped;
+- middle: the day and time, moved just right of the front camera when it would hide them;
+- right: Bluetooth, Wi‑Fi, volume and battery.
+
+Under the bar, a dashboard modelled on community Omarchy setups:
+
+- centre: a greeting for the time of day, a big clock and the date;
+- left: System (battery, memory, storage, network speed) and About (device, Android version, uptime);
+- right: the weather for your city (from [Open-Meteo](https://open-meteo.com), every 30 minutes; only the
+  city's fixed coordinates are sent), the month's calendar and Today, your events for the day from
+  every visible calendar on the tablet (tap one to open it);
+- bottom: Now playing (art, title, previous / play-pause / next for whatever is playing, hidden when
+  nothing is) and a 25-minute focus timer that ends with a notice banner.
+
+Hint mode can click every button on it. In portrait only the clock is shown.
+
+The weather city and any calendars to leave out of Today live in a local file that never enters the
+repo, `~/.config/reycast/desktop.properties`, which `scripts/install.sh` pushes to the tablet:
+
+```properties
+weather.label=Springfield
+weather.latitude=39.78
+weather.longitude=-89.65
+# one line per calendar to leave out of Today
+calendar.skip=Team Vacations
+```
+
+Without it the weather card says so and Today lists every visible calendar.
+
+Apps still open in their own DeX windows, below the bar. Swipe down from the top edge to see Android's
+status bar and notifications for a moment. Set the wallpaper the usual way, for example from Gallery.
+
+Everything ReyCast draws uses Omarchy's Catppuccin (Mocha) colours and JetBrainsMono Nerd Font
+(bundled; licence in `third_party/JetBrainsMono-OFL.txt`).
+
+To go back to Samsung's home screen:
+
+```sh
+adb shell cmd package set-home-activity com.sec.android.app.launcher/.activities.LauncherActivity
+```
+
+or Settings → Apps → Default apps → Home app.
 
 ## Launcher
 
@@ -145,6 +200,7 @@ stays for 6 seconds and never takes keyboard focus. Tapping it opens Termux. A g
 - `app/src/main/java/dev/victorstein/reycast/core/`: plain Kotlin logic (matching, ranking, key handling,
   request parsing), covered by unit tests in `app/src/test/`.
 - `app/src/main/java/dev/victorstein/reycast/android/`: Android-facing pieces (app catalog, accessibility
-  tree walks, link server).
-- `app/src/main/java/dev/victorstein/reycast/`: the overlay sessions and the accessibility service.
+  tree walks, link server, device status for the bar).
+- `app/src/main/java/dev/victorstein/reycast/`: the overlay sessions, the accessibility service and the
+  desktop (home activity and bar).
 - `docs/superpowers/`: design notes and plans written while building it.

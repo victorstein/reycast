@@ -41,7 +41,8 @@ class ScrollSession(
         text = if (areas.size > 1) "$HELP  ·  Tab next area" else HELP
         setTextColor(ReyCastColors.TEXT)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-        background = SpinningBorder(dp(1).toFloat(), dp(8).toFloat())
+        background = SpinningBorder(dp(1).toFloat(), 0f)
+        typeface = ReyCastFont.get(root.context)
         setPadding(dp(12), dp(6), dp(12), dp(6))
         visibility = View.INVISIBLE
         layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -224,7 +225,7 @@ class ScrollSession(
         const val HOLD_MS = 80L
         const val FLING_MS = 60L
         const val BORDER_DP = 3
-        const val CORNER_DP = 10
+        const val CORNER_DP = 0
         const val HELP_MARGIN_DP = 16
     }
 }

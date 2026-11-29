@@ -24,14 +24,15 @@
             android:inputType="text|textNoSuggestions"
             android:padding="12dp"
             android:singleLine="true"
-            android:textColor="#E8E8E8"
-            android:textColorHint="#80E8E8E8"
+            android:textColor="@color/ctp_text"
+            android:fontFamily="@font/jetbrains_mono_nerd"
+            android:textColorHint="@color/ctp_overlay0"
             android:textSize="18sp" />
 
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:background="#2A2E37" />
+            android:background="@color/ctp_surface0" />
 
         <LinearLayout
             android:id="@+id/results"
