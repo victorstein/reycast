@@ -220,3 +220,10 @@ visible windows, as it does today.
 - How the ring is drawn (a custom `Drawable` or `View`).
 - Exact text sizes within the ranges above.
 - Whether the dashboard is one custom view or one per card.
+
+## Revised after use (2026-11-29)
+
+- **Now playing stays visible** with no media session. It shows the last track seen (kept for the
+  process's lifetime) or "Nothing playing". Without a session, the controls send media-key presses
+  (`AudioManager.dispatchMediaKeyEvent`), which Android routes to the app that played last, as a
+  headset button would.

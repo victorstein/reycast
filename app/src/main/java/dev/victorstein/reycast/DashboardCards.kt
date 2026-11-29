@@ -3,8 +3,10 @@ package dev.victorstein.reycast
 import android.content.ActivityNotFoundException
 import android.content.ContentUris
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
+import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.PlaybackState
@@ -15,6 +17,7 @@ import android.provider.Settings
 import android.text.TextUtils
 import android.util.Log
 import android.view.Gravity
+import android.view.KeyEvent
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -242,7 +245,14 @@ class MediaCard(private val dashboard: DesktopDashboard) {
     private val art = ImageView(dashboard.context).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
     private val title = dashboard.text("", 16f).apply { isSingleLine = true; ellipsize = TextUtils.TruncateAt.END }
     private val artist = dashboard.text("", 15f, ReyCastColors.OVERLAY0).apply { isSingleLine = true; ellipsize = TextUtils.TruncateAt.END }
-    private val playPause = control(PLAY) { controller?.let { if (isPlaying(it)) it.transportControls.pause() else it.transportControls.play() } }
+    private val playPause = control(PLAY) {
+        val controller = controller
+        when {
+            controller == null -> mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY)
+            isPlaying(controller) -> controller.transportControls.pause()
+            else -> controller.transportControls.play()
+        }
+    }
     private val progress = Meter(dashboard.context, ReyCastColors.MAUVE)
     private val placeholderArt = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(ReyCastColors.MAUVE, ReyCastColors.BLUE))
     private var controller: MediaController? = null
@@ -262,9 +272,9 @@ class MediaCard(private val dashboard: DesktopDashboard) {
                 addView(artist)
                 addView(LinearLayout(dashboard.context).apply {
                     orientation = LinearLayout.HORIZONTAL
-                    addView(control(PREVIOUS) { controller?.transportControls?.skipToPrevious() })
+                    addView(control(PREVIOUS) { controller?.transportControls?.skipToPrevious() ?: mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) })
                     addView(playPause)
-                    addView(control(NEXT) { controller?.transportControls?.skipToNext() })
+                    addView(control(NEXT) { controller?.transportControls?.skipToNext() ?: mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) })
                 })
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         })
@@ -272,20 +282,25 @@ class MediaCard(private val dashboard: DesktopDashboard) {
             topMargin = dashboard.dp(12)
         })
         dashboard.place(card, left = 0.28f, bottom = 0.09f, width = 0.26f)
-        dashboard.showCard(card, false)
+        showLastTrack()
     }
 
     fun show(controller: MediaController?) {
         this.controller = controller
-        dashboard.showCard(card, controller != null)
-        if (controller == null) return
+        if (controller == null) {
+            state = null
+            showLastTrack()
+            return
+        }
         val metadata = controller.metadata
         state = controller.playbackState
         durationMs = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
-        title.text = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
-        artist.text = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
-        val bitmap = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
-        if (bitmap != null) art.setImageBitmap(bitmap) else art.setImageDrawable(placeholderArt)
+        lastTrack = Track(
+            title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty(),
+            artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(),
+            art = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART),
+        )
+        showLastTrack()
         playPause.text = if (state?.state == PlaybackState.STATE_PLAYING) PAUSE else PLAY
         tickProgress()
     }
@@ -300,6 +315,23 @@ class MediaCard(private val dashboard: DesktopDashboard) {
         return playing
     }
 
+    // With no session to talk to, a media key reaches the app that played last, as a headset button would.
+    private fun mediaKey(keyCode: Int) {
+        val audio = dashboard.context.getSystemService(AudioManager::class.java)
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+    }
+
+    private fun showLastTrack() {
+        val track = lastTrack
+        title.text = track?.title?.ifEmpty { null } ?: "Nothing playing"
+        artist.text = track?.artist.orEmpty()
+        if (track?.art != null) art.setImageBitmap(track.art) else art.setImageDrawable(placeholderArt)
+        playPause.text = PLAY
+    }
+
+    private class Track(val title: String, val artist: String, val art: Bitmap?)
+
     private fun isPlaying(controller: MediaController) = controller.playbackState?.state == PlaybackState.STATE_PLAYING
 
     private fun control(glyph: String, onClick: () -> Unit) = dashboard.text(glyph, 22f).apply {
@@ -308,6 +340,8 @@ class MediaCard(private val dashboard: DesktopDashboard) {
     }
 
     private companion object {
+        // Process-wide, so the card keeps the last track after the app's session ends or the desktop is recreated.
+        var lastTrack: Track? = null
         val PREVIOUS = String(Character.toChars(0xF04AE))
         val NEXT = String(Character.toChars(0xF04AD))
         val PLAY = String(Character.toChars(0xF040A))
