@@ -8,4 +8,6 @@
     <!-- The launcher panel is translucent, like Omarchy's windows. -->
     <color name="ctp_base_translucent">#B31E1E2E</color>
     <color name="ctp_surface0_translucent">#CC313244</color>
+    <!-- The selected row or tile: blue at 20% over the panel, edged in full blue. -->
+    <color name="ctp_blue_tint">#3389B4FA</color>
 </resources>
