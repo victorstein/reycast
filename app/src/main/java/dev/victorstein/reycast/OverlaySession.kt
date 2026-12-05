@@ -115,6 +115,9 @@ class OverlaySession(
     private fun placePanel() {
         val screen = windowManager.maximumWindowMetrics.bounds
         val panel = root.findViewById<View>(R.id.panel)
+        panel.background = SpinningBorder(
+            BORDER_DP * context.resources.displayMetrics.density, 0f, fillColor = ReyCastColors.PANEL_FILL,
+        )
         panel.layoutParams = (panel.layoutParams as FrameLayout.LayoutParams).apply {
             width = (screen.width() * 0.40).toInt()
             topMargin = (screen.height() * 0.15).toInt()
@@ -294,5 +297,6 @@ class OverlaySession(
         const val ROW_DELAY_MS = 80L
         const val ROW_STAGGER_MS = 50L
         const val TAG = "ReyCast"
+        const val BORDER_DP = 1.5f
     }
 }
