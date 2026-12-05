@@ -57,6 +57,8 @@ Each feature is a broadcast to `dev.victorstein.reycast/.ToggleReceiver`:
 | `dev.victorstein.reycast.TOGGLE` | the launcher |
 | `dev.victorstein.reycast.HINTS` | hint mode |
 | `dev.victorstein.reycast.SCROLL` | scroll mode |
+| `dev.victorstein.reycast.SWITCH` | the app switcher, or the next app while it is open |
+| `dev.victorstein.reycast.SWITCH_BACK` | the app switcher, or the previous app while it is open |
 
 Sending the same broadcast again closes it. To try one from a computer:
 
@@ -67,6 +69,16 @@ adb shell am broadcast -a dev.victorstein.reycast.TOGGLE -n dev.victorstein.reyc
 In Key Mapper, map a key to an **Intent** action with target **Broadcast receiver**, the action above,
 and the component `dev.victorstein.reycast/.ToggleReceiver`. A broadcast (rather than launching an
 activity) matters in DeX, which caps how many apps a desktop keeps open.
+
+`scripts/keymapper/gen_evdev.py` builds a complete Key Mapper backup with these triggers and the
+author's other Mac-style shortcuts, for a Corne keyboard over Bluetooth (raw evdev triggers, Meta
+remapped to Alt in Android's keyboard settings). Edit `CORNE` and the maps for another keyboard, then
+generate it and import it in Key Mapper with Restore → Replace:
+
+```sh
+python3 scripts/keymapper/gen_evdev.py mac-shortcuts.json scripts/keymapper/desk.sh
+adb push mac-shortcuts.json /sdcard/Download/
+```
 
 ## Desktop
 
