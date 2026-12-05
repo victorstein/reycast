@@ -10,8 +10,16 @@ import java.util.concurrent.Executors
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.util.AtomicFile
+import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityWindowInfo
 import dev.victorstein.reycast.android.LinkServer
+import dev.victorstein.reycast.android.SwitchStore
+import dev.victorstein.reycast.core.SwitchKey
+import dev.victorstein.reycast.core.SwitchKeys
+import java.io.File
 
 /** Owns TYPE_ACCESSIBILITY_OVERLAY windows, which DeX does not force-hide, the link server and notice banners. */
 class ReyCastAccessibilityService : AccessibilityService() {
@@ -24,6 +32,22 @@ class ReyCastAccessibilityService : AccessibilityService() {
         override fun onReceive(context: Context, intent: Intent) = FocusSession.checkDue()
     }
     private var screenOnRegistered = false
+    private val focusTracker = Executors.newSingleThreadExecutor()
+    private val launchable = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+    private var homePackages: Set<String> = emptySet()
+    // One flag per key rather than a count: a missed key-up then fixes itself on that key's next release.
+    private var altLeftDown = false
+    private var altRightDown = false
+
+    val switchStore: SwitchStore by lazy {
+        SwitchStore(AtomicFile(File(filesDir, "switch.tsv")), focusTracker, ::excludedFromSwitcher)
+    }
+
+    /** Set by the open switcher; while null, key events are only watched for Alt, never consumed. */
+    var switchKeyHandler: ((SwitchKey) -> Unit)? = null
+
+    /** Cmd arrives as Alt after the system Meta→Alt remap. */
+    fun altHeld(): Boolean = altLeftDown || altRightDown
 
     override fun onServiceConnected() {
         ReyCastOverlay.accessibilityService = this
@@ -40,7 +64,27 @@ class ReyCastAccessibilityService : AccessibilityService() {
             registerReceiver(screenOn, filter, RECEIVER_NOT_EXPORTED)
             screenOnRegistered = true
         }
+        focusTracker.execute {
+            homePackages = packageManager
+                .queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.ResolveInfoFlags.of(0))
+                .map { it.activityInfo.packageName }.toSet()
+            // Bottom to top, so the window on top ends up newest; the order of the others is not knowable.
+            applicationWindows().reversed().forEach { window -> window.root?.packageName?.let { switchStore.focused(it.toString()) } }
+        }
     }
+
+    private fun applicationWindows(): List<AccessibilityWindowInfo> =
+        windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+
+    private fun trackFocus() {
+        val apps = applicationWindows()
+        val window = apps.firstOrNull { it.isFocused } ?: apps.firstOrNull { it.isActive } ?: return
+        window.root?.packageName?.let { switchStore.focused(it.toString()) }
+    }
+
+    private fun excludedFromSwitcher(packageName: String): Boolean =
+        packageName == this.packageName || packageName == SYSTEM_UI || packageName in homePackages ||
+            !launchable.getOrPut(packageName) { packageManager.getLaunchIntentForPackage(packageName) != null }
 
     /**
      * Screenshots [displayId] and hands the blurred result to [onFrost] on the main thread, for
@@ -76,7 +120,27 @@ class ReyCastAccessibilityService : AccessibilityService() {
         noticeBanner?.show(text, onTap)
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        when (event?.eventType) {
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, AccessibilityEvent.TYPE_WINDOWS_CHANGED ->
+                focusTracker.execute(::trackFocus)
+        }
+    }
+
+    // Every key passes through here once key filtering is on, so anything but an open switcher returns at once.
+    override fun onKeyEvent(event: KeyEvent): Boolean {
+        val isDown = event.action == KeyEvent.ACTION_DOWN
+        when (event.keyCode) {
+            KeyEvent.KEYCODE_ALT_LEFT -> altLeftDown = isDown
+            KeyEvent.KEYCODE_ALT_RIGHT -> altRightDown = isDown
+        }
+        val handler = switchKeyHandler ?: return false
+        val key = SwitchKeys.route(event.keyCode, event.action, event.isShiftPressed)
+        if (key == SwitchKey.Pass) return false
+        if (key != SwitchKey.Swallow) mainHandler.post { handler(key) }
+        // The app underneath saw Alt go down, so it must see it come up too or it keeps Alt held.
+        return key != SwitchKey.Commit
+    }
 
     override fun onInterrupt() = Unit
 
@@ -91,6 +155,7 @@ class ReyCastAccessibilityService : AccessibilityService() {
     }
 
     private fun release() {
+        switchKeyHandler = null
         if (screenOnRegistered) {
             unregisterReceiver(screenOn)
             screenOnRegistered = false
@@ -105,5 +170,6 @@ class ReyCastAccessibilityService : AccessibilityService() {
 
     private companion object {
         const val TAG = "ReyCast"
+        const val SYSTEM_UI = "com.android.systemui"
     }
 }

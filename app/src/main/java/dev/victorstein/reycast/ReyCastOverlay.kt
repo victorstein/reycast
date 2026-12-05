@@ -30,6 +30,7 @@ interface Session {
  */
 object ReyCastOverlay {
     private const val TAG = "ReyCast"
+    private const val LATE_SWITCH_MS = 250L
     private var session: Session? = null
     private var catalog: AppCatalog? = null
     private var usage: UsageStore? = null
@@ -81,6 +82,34 @@ object ReyCastOverlay {
         val usageStore = usage ?: UsageStore(AtomicFile(File(appContext.filesDir, "usage.tsv")), background).also { usage = it }
         session = OverlaySession(sessionContext, appCatalog, usageStore, icons, background, requestedAtMs, windowType) { session = null }
             .also { it.open() }
+    }
+
+    private var switcherClosedAtMs = 0L
+
+    fun switch(appContext: Context, requestedAtMs: Long, delta: Int) {
+        summons++
+        session?.let {
+            if (it is SwitcherSession) {
+                it.step(delta)
+                return
+            }
+            it.close()
+        }
+        val service = accessibilityService ?: run {
+            Toast.makeText(appContext, R.string.needs_accessibility_service, Toast.LENGTH_LONG).show()
+            return
+        }
+        // A Tab pressed just before Cmd was let go can arrive after the commit; it must not switch again.
+        if (!service.altHeld() && requestedAtMs - switcherClosedAtMs < LATE_SWITCH_MS) return
+        val (packages, start) = service.switchStore.snapshot(delta)
+        if (start == -1) return
+        // Assigned before open(): a quick tap closes the session inside open(), and that close must clear it.
+        val switcher = SwitcherSession(service, packages, start, icons, background, requestedAtMs) {
+            session = null
+            switcherClosedAtMs = SystemClock.uptimeMillis()
+        }
+        session = switcher
+        switcher.open()
     }
 
     fun toggleHints(appContext: Context, requestedAtMs: Long) {

@@ -54,6 +54,8 @@
                 <action android:name="dev.victorstein.reycast.TOGGLE" />
                 <action android:name="dev.victorstein.reycast.HINTS" />
                 <action android:name="dev.victorstein.reycast.SCROLL" />
+                <action android:name="dev.victorstein.reycast.SWITCH" />
+                <action android:name="dev.victorstein.reycast.SWITCH_BACK" />
             </intent-filter>
         </receiver>
 

@@ -15,6 +15,8 @@ class ToggleReceiver : BroadcastReceiver() {
         when (intent.action) {
             ACTION_HINTS -> ReyCastOverlay.toggleHints(context.applicationContext, requestedAtMs)
             ACTION_SCROLL -> ReyCastOverlay.toggleScroll(context.applicationContext, requestedAtMs)
+            ACTION_SWITCH -> ReyCastOverlay.switch(context.applicationContext, requestedAtMs, +1)
+            ACTION_SWITCH_BACK -> ReyCastOverlay.switch(context.applicationContext, requestedAtMs, -1)
             else -> ReyCastOverlay.toggle(context.applicationContext, requestedAtMs)
         }
     }
@@ -22,5 +24,7 @@ class ToggleReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_HINTS = "dev.victorstein.reycast.HINTS"
         const val ACTION_SCROLL = "dev.victorstein.reycast.SCROLL"
+        const val ACTION_SWITCH = "dev.victorstein.reycast.SWITCH"
+        const val ACTION_SWITCH_BACK = "dev.victorstein.reycast.SWITCH_BACK"
     }
 }
