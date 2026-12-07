@@ -36,6 +36,17 @@ class SwitchHistoryTest {
     }
 
     @Test
+    fun syncDropsClosedAppsAndAppendsUnseenOpenOnes() {
+        val h = history()
+        h.focused("closed")
+        h.focused("b")
+        h.focused("a")
+        assertTrue(h.sync(listOf("b", home, "minimized", "a")))
+        assertEquals(listOf("a", "b", "minimized"), h.entries())
+        assertFalse(h.sync(listOf("minimized", "a", "b")))
+    }
+
+    @Test
     fun initialSelectionSkipsTheFocusedApp() {
         val h = history()
         h.focused("b")

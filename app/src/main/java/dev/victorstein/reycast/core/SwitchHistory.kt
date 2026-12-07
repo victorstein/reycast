@@ -23,6 +23,15 @@ class SwitchHistory(private val excluded: (String) -> Boolean) {
         order.remove(packageName)
     }
 
+    /** Keeps only [open] apps, appending open ones never focused. Returns true when the order changed. */
+    fun sync(open: List<String>): Boolean {
+        val before = order.toList()
+        order.retainAll(open.toSet())
+        open.filter { it !in order && !excluded(it) }.forEach { order.add(it) }
+        while (order.size > MAX_ENTRIES) order.removeAt(order.lastIndex)
+        return order != before
+    }
+
     /** Forwards: the newest app you are not in. Backwards: the oldest one. -1 when there is none. */
     fun initialSelection(delta: Int = +1): Int =
         if (delta < 0) order.indexOfLast { it != currentFocus } else order.indexOfFirst { it != currentFocus }
