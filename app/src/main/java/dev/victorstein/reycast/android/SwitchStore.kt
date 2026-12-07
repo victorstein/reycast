@@ -36,6 +36,13 @@ class SwitchStore(
         }
     }
 
+    fun sync(open: List<String>) {
+        open.forEach { excluded(it) }
+        synchronized(history) {
+            if (history.sync(open)) save(history.serialize())
+        }
+    }
+
     // Queued while holding the lock, so writes reach the file in the order the history changed.
     private fun save(text: String) = writer.execute { file.writeQuietly(text) }
 }

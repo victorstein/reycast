@@ -18,8 +18,10 @@ import android.view.accessibility.AccessibilityWindowInfo
 import dev.victorstein.reycast.android.LinkServer
 import dev.victorstein.reycast.android.SwitchStore
 import dev.victorstein.reycast.core.SwitchKey
+import dev.victorstein.reycast.core.OpenTasks
 import dev.victorstein.reycast.core.SwitchKeys
 import java.io.File
+import java.io.IOException
 
 /** Owns TYPE_ACCESSIBILITY_OVERLAY windows, which DeX does not force-hide, the link server and notice banners. */
 class ReyCastAccessibilityService : AccessibilityService() {
@@ -35,6 +37,7 @@ class ReyCastAccessibilityService : AccessibilityService() {
     private val focusTracker = Executors.newSingleThreadExecutor()
     private val launchable = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
     private var homePackages: Set<String> = emptySet()
+    private val syncSoon = Runnable { focusTracker.execute(::syncOpenTasks) }
     // One flag per key rather than a count: a missed key-up then fixes itself on that key's next release.
     private var altLeftDown = false
     private var altRightDown = false
@@ -70,7 +73,26 @@ class ReyCastAccessibilityService : AccessibilityService() {
                 .map { it.activityInfo.packageName }.toSet()
             // Bottom to top, so the window on top ends up newest; the order of the others is not knowable.
             applicationWindows().reversed().forEach { window -> window.root?.packageName?.let { switchStore.focused(it.toString()) } }
+            syncOpenTasks()
         }
+    }
+
+    /** Drops apps whose task is gone from the switcher; minimized ones keep their task and stay. */
+    private fun syncOpenTasks() {
+        val dump = try {
+            val process = ProcessBuilder("dumpsys", "activity", "activities").redirectErrorStream(true).start()
+            process.inputStream.bufferedReader().use { it.readText() }.also { process.waitFor() }
+        } catch (e: IOException) {
+            Log.w(TAG, "switcher can't read open tasks", e)
+            return
+        }
+        val open = OpenTasks.parse(dump)
+        // Never empty when readable: the home activity always has a task.
+        if (open.isEmpty()) {
+            Log.w(TAG, "switcher can't read open tasks (grant DUMP and PACKAGE_USAGE_STATS: scripts/install.sh): ${dump.take(200)}")
+            return
+        }
+        switchStore.sync(open)
     }
 
     private fun applicationWindows(): List<AccessibilityWindowInfo> =
@@ -122,8 +144,14 @@ class ReyCastAccessibilityService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         when (event?.eventType) {
-            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, AccessibilityEvent.TYPE_WINDOWS_CHANGED ->
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, AccessibilityEvent.TYPE_WINDOWS_CHANGED -> {
                 focusTracker.execute(::trackFocus)
+                if (event.windowChanges and WINDOW_ADDED_OR_REMOVED != 0) {
+                    // Coalesces a burst of window changes into one dumpsys; the task may outlive its window briefly.
+                    mainHandler.removeCallbacks(syncSoon)
+                    mainHandler.postDelayed(syncSoon, SYNC_DELAY_MS)
+                }
+            }
         }
     }
 
@@ -171,5 +199,7 @@ class ReyCastAccessibilityService : AccessibilityService() {
     private companion object {
         const val TAG = "ReyCast"
         const val SYSTEM_UI = "com.android.systemui"
+        const val SYNC_DELAY_MS = 500L
+        const val WINDOW_ADDED_OR_REMOVED = AccessibilityEvent.WINDOWS_CHANGE_ADDED or AccessibilityEvent.WINDOWS_CHANGE_REMOVED
     }
 }

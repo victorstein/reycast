@@ -22,6 +22,9 @@ adb -s "$serial" install -r app/build/outputs/apk/debug/app-debug.apk
 adb -s "$serial" shell pm grant dev.victorstein.reycast android.permission.BLUETOOTH_CONNECT
 # The dashboard's Today card lists the day's calendar events.
 adb -s "$serial" shell pm grant dev.victorstein.reycast android.permission.READ_CALENDAR
+# Lets the Cmd+Tab switcher read which apps still have a task (dumpsys), so closed apps drop out.
+adb -s "$serial" shell pm grant dev.victorstein.reycast android.permission.DUMP
+adb -s "$serial" shell pm grant dev.victorstein.reycast android.permission.PACKAGE_USAGE_STATS
 adb -s "$serial" shell cmd package set-home-activity dev.victorstein.reycast/.DesktopActivity
 # Notification access, which the dashboard's Now playing card needs to read media sessions.
 adb -s "$serial" shell cmd notification allow_listener dev.victorstein.reycast/dev.victorstein.reycast.MediaListener

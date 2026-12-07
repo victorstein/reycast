@@ -38,6 +38,7 @@ It builds the debug APK, installs it over adb and then:
 - enables the ReyCast accessibility service, keeping any services already enabled;
 - grants Bluetooth access, so the desktop bar can show Bluetooth state;
 - grants calendar access, for the desktop's Today card;
+- grants `DUMP` and usage access, so the Cmd+Tab switcher lists only apps that are open or minimized;
 - makes ReyCast the home app (see [Desktop](#desktop));
 - grants notification access, which the desktop's Now playing card needs to read what is playing;
 - pushes `~/.config/reycast/desktop.properties` (see [Desktop](#desktop)), if present;
